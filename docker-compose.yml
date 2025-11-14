@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # Laravel application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sapsol-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+      - ./storage:/var/www/html/storage
+    ports:
+      - "8000:80"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - DB_CONNECTION=mysql
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=sapsol
+      - DB_USERNAME=sapsol_user
+      - DB_PASSWORD=sapsol_password
+      - OLLAMA_URL=http://ollama:11434/api/generate
+      - OLLAMA_MODEL=llama3
+    depends_on:
+      - db
+      - ollama
+    networks:
+      - sapsol-network
+
+  # MySQL database
+  db:
+    image: mysql:8.0
+    container_name: sapsol-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_DATABASE=sapsol
+      - MYSQL_USER=sapsol_user
+      - MYSQL_PASSWORD=sapsol_password
+      - MYSQL_ROOT_PASSWORD=root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - sapsol-network
+
+  # Ollama for AI agent (Llama)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sapsol-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - sapsol-network
+
+networks:
+  sapsol-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  ollama_data:
+

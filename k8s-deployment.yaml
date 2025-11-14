@@ -1,0 +1,209 @@
+---
+# Kubernetes Deployment for SAPSOL Resume-to-Role Classifier
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sapsol
+---
+# MySQL Database Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service
+  namespace: sapsol
+spec:
+  selector:
+    app: mysql
+  ports:
+    - protocol: TCP
+      port: 3306
+      targetPort: 3306
+  type: ClusterIP
+---
+# MySQL Database Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-deployment
+  namespace: sapsol
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        ports:
+        - containerPort: 3306
+        env:
+        - name: MYSQL_DATABASE
+          value: "sapsol"
+        - name: MYSQL_USER
+          value: "sapsol_user"
+        - name: MYSQL_PASSWORD
+          value: "sapsol_password"
+        - name: MYSQL_ROOT_PASSWORD
+          value: "root_password"
+        volumeMounts:
+        - name: mysql-storage
+          mountPath: /var/lib/mysql
+      volumes:
+      - name: mysql-storage
+        persistentVolumeClaim:
+          claimName: mysql-pvc
+---
+# MySQL Persistent Volume Claim
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: sapsol
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Ollama Service (for AI agent)
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama-service
+  namespace: sapsol
+spec:
+  selector:
+    app: ollama
+  ports:
+    - protocol: TCP
+      port: 11434
+      targetPort: 11434
+  type: ClusterIP
+---
+# Ollama Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama-deployment
+  namespace: sapsol
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ollama
+  template:
+    metadata:
+      labels:
+        app: ollama
+    spec:
+      containers:
+      - name: ollama
+        image: ollama/ollama:latest
+        ports:
+        - containerPort: 11434
+        volumeMounts:
+        - name: ollama-storage
+          mountPath: /root/.ollama
+      volumes:
+      - name: ollama-storage
+        persistentVolumeClaim:
+          claimName: ollama-pvc
+---
+# Ollama Persistent Volume Claim
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-pvc
+  namespace: sapsol
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+# Laravel Application Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: sapsol-app-service
+  namespace: sapsol
+spec:
+  selector:
+    app: sapsol-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: LoadBalancer
+---
+# Laravel Application Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sapsol-app-deployment
+  namespace: sapsol
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sapsol-app
+  template:
+    metadata:
+      labels:
+        app: sapsol-app
+    spec:
+      containers:
+      - name: sapsol-app
+        image: sapsol-app:latest  # Replace with your Docker image name
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 80
+        env:
+        - name: APP_ENV
+          value: "production"
+        - name: APP_DEBUG
+          value: "false"
+        - name: DB_CONNECTION
+          value: "mysql"
+        - name: DB_HOST
+          value: "mysql-service"
+        - name: DB_PORT
+          value: "3306"
+        - name: DB_DATABASE
+          value: "sapsol"
+        - name: DB_USERNAME
+          value: "sapsol_user"
+        - name: DB_PASSWORD
+          value: "sapsol_password"
+        - name: OLLAMA_URL
+          value: "http://ollama-service:11434/api/generate"
+        - name: OLLAMA_MODEL
+          value: "llama3"
+        volumeMounts:
+        - name: app-storage
+          mountPath: /var/www/html/storage
+      volumes:
+      - name: app-storage
+        persistentVolumeClaim:
+          claimName: app-storage-pvc
+---
+# Application Storage Persistent Volume Claim
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-storage-pvc
+  namespace: sapsol
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+
