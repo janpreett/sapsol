@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SAPSOL Resume API Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>SAPSOL Resume-to-Role Classifier API Tester</h1>
+    
+    <div class="section">
+        <h2>1. Upload Resume</h2>
+        <input type="file" id="resumeFile" accept=".txt,.pdf,.doc,.docx">
+        <button onclick="uploadResume()">Upload Resume</button>
+        <pre id="uploadResult"></pre>
+    </div>
+    
+    <div class="section">
+        <h2>2. Match Resume to SAP Role</h2>
+        <input type="text" id="filePath" placeholder="Enter file path (e.g., resumes/1234567890_resume.txt)" style="width: 400px; padding: 5px;">
+        <button onclick="matchResume()">Match Resume</button>
+        <pre id="matchResult"></pre>
+    </div>
+
+    <script>
+        let uploadedFilePath = '';
+
+        async function uploadResume() {
+            const fileInput = document.getElementById('resumeFile');
+            const resultDiv = document.getElementById('uploadResult');
+            
+            if (!fileInput.files[0]) {
+                resultDiv.textContent = 'Please select a file first!';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('resume', fileInput.files[0]);
+
+            try {
+                resultDiv.textContent = 'Uploading...';
+                const response = await fetch('http://localhost:8000/api/resume', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+                
+                if (data.success && data.data) {
+                    uploadedFilePath = data.data.file_path;
+                    document.getElementById('filePath').value = uploadedFilePath;
+                }
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function matchResume() {
+            const filePath = document.getElementById('filePath').value;
+            const resultDiv = document.getElementById('matchResult');
+            
+            if (!filePath) {
+                resultDiv.textContent = 'Please enter a file path or upload a file first!';
+                return;
+            }
+
+            try {
+                resultDiv.textContent = 'Analyzing resume...';
+                const response = await fetch('http://localhost:8000/api/match', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ file_path: filePath })
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
+

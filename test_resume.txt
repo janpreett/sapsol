@@ -1,0 +1,18 @@
+John Doe
+Software Engineer
+
+EXPERIENCE:
+- 5 years of experience in SAP Material Management (MM) module
+- Configured inventory management and procurement processes
+- Worked with purchase orders and material master data
+- Integrated MM with FICO and SD modules
+
+SKILLS:
+- SAP MM configuration
+- Inventory management
+- Procurement processes
+- Material master data
+
+EDUCATION:
+Bachelor of Science in Computer Science
+
